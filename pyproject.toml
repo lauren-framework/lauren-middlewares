@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=61.0", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lauren-middlewares"
+dynamic = ["version"]
+description = "Batteries-included middlewares for the Lauren web framework — CORS, rate limiting, GZip, security headers, request IDs, and more."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [{name = "Platform Engineering Team"}]
+keywords = [
+    "lauren",
+    "middleware",
+    "asgi",
+    "cors",
+    "rate-limit",
+    "security-headers",
+    "gzip",
+    "request-id",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Typing :: Typed",
+]
+dependencies = [
+    "lauren>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "httpx"]
+
+[project.urls]
+Documentation = "https://lauren-framework.dev/middlewares/"
+Source = "https://github.com/your-org/lauren-middlewares"
+Changelog = "https://github.com/your-org/lauren-middlewares/blob/main/CHANGELOG.md"
+
+[tool.setuptools_scm]
+fallback_version = "0.1.0"
+
+[tool.setuptools.packages.find]
+include = ["lauren_middlewares*"]
+
+[tool.setuptools.package-data]
+lauren_middlewares = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not benchmark'"
+filterwarnings = [
+    "ignore::pytest.PytestDeprecationWarning",
+]
+markers = [
+    "benchmark: mark a test as a benchmark (excluded from default run)",
+]
+
+[tool.ruff.lint]
+ignore = ["E741"]
+
+[tool.uv.sources]
+lauren = { path = "../lauren-framework", editable = true }
+
+[dependency-groups]
+dev = [
+    "nox>=2026.4.10",
+    "ruff>=0.6",
+]
