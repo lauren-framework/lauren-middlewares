@@ -26,19 +26,27 @@ and on `dev`, which must be green before it is merged into `main`.
 
 ## Sessions
 
-| Command | What it does | Default |
+`uv run nox` runs the default sessions, and `uv run nox -s <session>` a single one.
+
+| Session | What it does | When |
 |---|---|---|
-| `uv run nox -s lint` | Lint rules, formatting, `llms-full.txt` | yes |
-| `uv run nox -s typecheck` | `ty` | yes |
-| `uv run nox -s docs` | Runs the examples and builds the site | yes |
-| `uv run nox -s build_check` | Builds the archives and checks their contents | yes |
-| `uv run nox -s prek` | All commit hooks | yes |
-| `uv run nox -s format` | Formats the code | |
-| `uv run nox -s benchmark` | Measures the cost of each middleware | |
-| `uv run nox -s tests_unit-3.12 -- <files>` | The unit test files you name | |
-| `uv run nox -s tests` | Full suite with the coverage floor | CI only |
-| `uv run nox -s tests_minimum` | Full suite on the oldest supported `lauren` | CI only |
-| `uv run nox -s coverage` | Full suite with an HTML report | CI only |
+| `lint` | Lint rules, formatting, `llms-full.txt` | default |
+| `typecheck` | `ty` | default |
+| `docs` | Runs the examples and builds the site | default |
+| `build_check` | Builds the archives and checks their contents | default |
+| `prek` | All commit hooks | default |
+| `format` | Formats the code |  |
+| `format_check` | Checks the formatting without writing |  |
+| `llms_check` | Checks `llms-full.txt` against the code |  |
+| `build` | Builds the archives |  |
+| `docs_serve` | Serves the docs with live reload |  |
+| `benchmark` | Measures the cost of each middleware |  |
+| `clean` | Deletes build output and caches |  |
+| `tests_unit` | The unit test files you name after `--` |  |
+| `tests_integration` | The integration test files you name after `--` |  |
+| `tests` | Full suite with the coverage floor | CI only |
+| `tests_minimum` | Full suite on the oldest supported `lauren` | CI only |
+| `coverage` | Full suite with an HTML report | CI only |
 
 Branch coverage must be at least 95%. Do not lower it.
 

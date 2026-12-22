@@ -80,6 +80,8 @@ def request_log(
         ``(request, response, duration_seconds) -> dict`` with more fields. The response
         is ``None`` when the request ended with an exception.
 
+    Notes
+    -----
     A failing ``emit`` or ``extra_extractor`` is logged and never fails the request.
     """
     sink = json_emit() if emit is None else emit

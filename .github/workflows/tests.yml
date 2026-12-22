@@ -41,7 +41,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
-      - run: uv run --frozen nox -s "tests-${{ matrix.python }}"
+      - run: uv run --frozen nox -s tests --python "${{ matrix.python }}"
         env:
           REDIS_URL: redis://localhost:6379/0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
