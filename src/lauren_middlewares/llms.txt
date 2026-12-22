@@ -1,0 +1,37 @@
+# lauren-middlewares
+
+> Middlewares for the Lauren web framework: CORS, rate limiting, GZip, security headers, request
+> IDs, trusted hosts, access log, HTTPS redirect, body size limit and timeout.
+
+Each one is a factory that returns a class for `global_middlewares=[...]` or `@use_middlewares(...)`.
+Needs Python 3.11+ and lauren 1.12+.
+
+Install it from the repository. The name on PyPI is held by an unrelated party:
+`pip install "lauren-middlewares @ git+https://github.com/lauren-framework/lauren-middlewares"`
+
+```python
+from lauren import LaurenFactory, module
+from lauren.urls import ProxyConfig
+from lauren_middlewares import cors, rate_limit, request_id
+
+
+@module()
+class AppModule: ...
+
+
+app = LaurenFactory.create(
+    AppModule,
+    global_middlewares=[  # the first is the outermost
+        request_id(),
+        cors(allow_origins=["https://app.example.com"]),
+        rate_limit(per_minute=60),
+    ],
+    proxy=ProxyConfig(trusted=["10.0.0.0/8"]),  # only behind a reverse proxy
+)
+```
+
+## Docs
+
+- [Full reference](https://github.com/lauren-framework/lauren-middlewares/blob/main/llms-full.txt): every public name and signature
+- [Getting started](https://github.com/lauren-framework/lauren-middlewares/blob/main/docs/getting-started.md): order, proxies, limits
+- [Rate limiting](https://github.com/lauren-framework/lauren-middlewares/blob/main/docs/middlewares/rate-limit.md): keys and Redis

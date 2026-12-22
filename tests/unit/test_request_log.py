@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import logging
+from datetime import date
+
 import pytest
-
 from lauren import Response
+from lauren.exceptions import UnauthorizedError
 
-from lauren_middlewares import RequestLogMiddleware, request_log
+from lauren_middlewares import RequestLogMiddleware, json_emit, request_log
 
-from ..conftest import build_request, call_next_returning, passthrough
+from ..conftest import build_request, passthrough
 
 
 class _Sink:
@@ -85,7 +90,7 @@ class TestRequestLogErrors:
     async def test_swallows_exceptions_from_emit_callback(self):
         # If the user-supplied emit raises, the request must still succeed.
         def bad_emit(rec):
-            raise IOError("disk full")
+            raise OSError("disk full")
 
         mw = request_log(emit=bad_emit)()
         request = build_request("GET", "/x")
@@ -115,3 +120,60 @@ class TestRequestLogConfiguration:
         assert "path" in rec
         assert "status" not in rec
         assert "duration_ms" not in rec
+
+
+class TestDefaultEmit:
+    async def test_json_on_the_access_logger_and_not_stdout(self, caplog, capsys):
+        caplog.set_level(logging.INFO, logger="lauren.access")
+        await RequestLogMiddleware().dispatch(build_request("GET", "/x"), passthrough)
+        (record,) = caplog.records
+        assert (record.name, record.levelno) == ("lauren.access", logging.INFO)
+        assert json.loads(record.getMessage())["path"] == "/x"
+        assert capsys.readouterr().out == ""
+
+    async def test_level_silences_it(self, caplog):
+        caplog.set_level(logging.WARNING, logger="lauren.access")
+        await RequestLogMiddleware().dispatch(build_request("GET", "/x"), passthrough)
+        assert caplog.records == []
+
+    def test_json_emit_options_and_unserialisable_values(self, caplog):
+        json_emit(logger_name="myapp.access", level=logging.ERROR)({"at": date(2026, 1, 2)})
+        (record,) = caplog.records
+        assert (record.name, record.levelno) == ("myapp.access", logging.ERROR)
+        assert json.loads(record.getMessage()) == {"at": "2026-01-02"}
+
+
+class TestOutcomes:
+    @pytest.mark.parametrize(
+        ("error", "expected"),
+        [
+            (UnauthorizedError("no"), {"status": 401, "error": True}),
+            (RuntimeError("bug"), {"status": 500, "error": True}),
+            (asyncio.CancelledError(), {"status": 499, "cancelled": True}),
+        ],
+    )
+    async def test_status_of_a_request_without_a_response(self, error, expected):
+        sink = _Sink()
+
+        async def fail(req):
+            raise error
+
+        with pytest.raises(type(error)):
+            await request_log(emit=sink)().dispatch(build_request(), fail)
+        assert expected.items() <= sink.records[0].items()
+
+    async def test_failing_extractor_is_reported(self, caplog):
+        sink = _Sink()
+        mw = request_log(emit=sink, extra_extractor=lambda req, resp, dur: 1 / 0)()
+        assert (await mw.dispatch(build_request(), passthrough)).status == 200
+        assert sink.records[0]["extra_error"] is True
+        assert "ZeroDivisionError" in caplog.text
+
+    def test_async_hooks_are_rejected(self):
+        async def hook(*args) -> dict:
+            return {}
+
+        with pytest.raises(ValueError, match="emit"):
+            request_log(emit=hook)
+        with pytest.raises(ValueError, match="extra_extractor"):
+            request_log(extra_extractor=hook)

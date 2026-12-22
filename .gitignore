@@ -13,11 +13,11 @@ dist/
 wheels/
 pip-wheel-metadata/
 
-# MISC
-.python-version
-uv.lock
+# Tools
 .nox/
-ai-slave.sh
+.cache/
+.benchmarks/
+site/
 
 # Test & coverage artefacts
 .pytest_cache/
@@ -38,7 +38,8 @@ htmlcov/
 *.swp
 *.swo
 
-# Agentic development scratch
+# Agentic development scratch and planning notes
+prds/
 .claude/
 .cursor/
 .aider*

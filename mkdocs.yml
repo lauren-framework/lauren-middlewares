@@ -1,9 +1,9 @@
 site_name: Lauren Middlewares
-site_description: Batteries-included middlewares for the Lauren web framework — CORS, rate limiting, GZip, security headers, request IDs, and more.
-site_author: Lauren Framework Team
-repo_url: https://github.com/your-org/lauren-middlewares
+site_description: Middlewares for the Lauren web framework
+site_author: Lauren Framework contributors
+repo_url: https://github.com/lauren-framework/lauren-middlewares
 repo_name: lauren-middlewares
-copyright: Copyright &copy; 2026 Lauren Framework Team
+copyright: Copyright &copy; 2026 Lauren Framework contributors
 
 theme:
   name: material
@@ -35,6 +35,18 @@ theme:
 
 plugins:
   - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            heading_level: 2
+            separate_signature: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            show_source: false
 
 markdown_extensions:
   - admonition
@@ -49,16 +61,16 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Getting Started: getting-started.md
+  - Getting started: getting-started.md
   - Middlewares:
       - CORS: middlewares/cors.md
-      - Rate Limiting: middlewares/rate-limit.md
+      - Rate limiting: middlewares/rate-limit.md
       - GZip: middlewares/gzip.md
-      - Security Headers: middlewares/security-headers.md
+      - Security headers: middlewares/security-headers.md
       - Request ID: middlewares/request-id.md
-      - Trusted Hosts: middlewares/trusted-hosts.md
-      - Request Log: middlewares/request-log.md
-      - HTTPS Redirect: middlewares/https-redirect.md
-      - Body Size Limit: middlewares/body-size-limit.md
+      - Trusted hosts: middlewares/trusted-hosts.md
+      - Request log: middlewares/request-log.md
+      - HTTPS redirect: middlewares/https-redirect.md
+      - Body size limit: middlewares/body-size-limit.md
       - Timeout: middlewares/timeout.md
-  - API Reference: reference.md
+  - API reference: reference.md
