@@ -1,46 +1,18 @@
-# Lauren Middlewares
+# lauren-middlewares
 
-Batteries-included middlewares for the [Lauren web framework](https://github.com/your-org/lauren) — CORS, rate limiting, GZip, security headers, request IDs, and more.
+Middlewares for the [Lauren web framework](https://github.com/lauren-framework/lauren-framework).
 
-## Features
+| Middleware | What it does |
+|---|---|
+| [`cors`](middlewares/cors.md) | Lets browsers on other origins call your API |
+| [`rate_limit`](middlewares/rate-limit.md) | Limits requests per client, in memory or in Redis |
+| [`gzip`](middlewares/gzip.md) | Compresses responses |
+| [`security_headers`](middlewares/security-headers.md) | Sends HSTS, `X-Frame-Options` and other browser protections |
+| [`request_id`](middlewares/request-id.md) | Gives every request an ID |
+| [`trusted_hosts`](middlewares/trusted-hosts.md) | Rejects requests for hosts that are not yours |
+| [`request_log`](middlewares/request-log.md) | Writes an access log |
+| [`https_redirect`](middlewares/https-redirect.md) | Redirects HTTP to HTTPS |
+| [`body_size_limit`](middlewares/body-size-limit.md) | Rejects request bodies that are too large |
+| [`timeout`](middlewares/timeout.md) | Stops requests that take too long |
 
-- **CORS** — W3C-compliant with wildcard, regex, and per-credential origin support
-- **Rate Limiting** — token-bucket with pluggable `RateLimitStore` (in-memory or Redis)
-- **GZip** — response compression with configurable minimum size
-- **Security Headers** — HSTS, CSP, X-Frame-Options, Referrer-Policy and more
-- **Request ID** — inbound propagation or fresh UUIDv4, stored on `request.state`
-- **Trusted Hosts** — host header validation
-- **Request Log** — per-request structured log lines
-- **HTTPS Redirect** — permanent HTTP → HTTPS redirect
-- **Body Size Limit** — 413 response for oversized request bodies
-- **Timeout** — per-request deadline with 504 on expiry
-
-## Quick Start
-
-```python
-from lauren import LaurenFactory, module
-from lauren_middlewares import (
-    cors, rate_limit, gzip, security_headers, request_id,
-)
-
-@module(controllers=[...], providers=[...])
-class AppModule:
-    pass
-
-app = LaurenFactory.create(
-    AppModule,
-    global_middlewares=[
-        request_id(),
-        security_headers(),
-        cors(allow_origins=["https://example.com"]),
-        rate_limit(per_minute=60),
-        gzip(minimum_size=1024),
-    ],
-)
-```
-
-## Installation
-
-```bash
-uv add lauren-middlewares
-```
+Start with [Getting started](getting-started.md).

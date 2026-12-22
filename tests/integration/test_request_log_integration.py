@@ -31,9 +31,7 @@ class TestRequestLogIntegration:
         class App:
             pass
 
-        client = TestClient(
-            LaurenFactory.create(App, global_middlewares=[request_log(emit=sink)])
-        )
+        client = TestClient(LaurenFactory.create(App, global_middlewares=[request_log(emit=sink)]))
         r = client.get("/ping")
         assert r.status_code == 200
         assert len(sink.records) == 1

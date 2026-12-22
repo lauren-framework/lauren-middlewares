@@ -11,8 +11,16 @@ framework a class:
 
     from lauren import LaurenFactory
     from lauren_middlewares import (
-        cors, rate_limit, gzip, security_headers, request_id,
-        trusted_hosts, request_log, https_redirect, body_size_limit, timeout,
+        cors,
+        rate_limit,
+        gzip,
+        security_headers,
+        request_id,
+        trusted_hosts,
+        request_log,
+        https_redirect,
+        body_size_limit,
+        timeout,
     )
 
     app = LaurenFactory.create(
@@ -34,61 +42,59 @@ factory with no arguments.
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError, version
+
+from ._support import MiddlewareOptionError
 from .body_size_limit import BodySizeLimitMiddleware, body_size_limit
 from .cors import CorsMiddleware, cors
+from .ext.redis_rate_limit import RedisRateLimitStore
 from .gzip import GZipMiddleware, gzip
-from .https_redirect import HttpsRedirectMiddleware, https_redirect
+from .https_redirect import LOOPBACK_PROXIES, HttpsRedirectMiddleware, https_redirect
 from .rate_limit import (
     InMemoryRateLimitStore,
     RateLimitMiddleware,
     RateLimitStore,
+    client_ip_key,
     rate_limit,
 )
 from .request_id import RequestIdMiddleware, request_id
-from .request_log import RequestLogMiddleware, request_log
+from .request_log import RequestLogMiddleware, json_emit, request_log
 from .security_headers import SecurityHeadersMiddleware, security_headers
 from .timeout import TimeoutMiddleware, timeout
 from .trusted_hosts import TrustedHostsMiddleware, trusted_hosts
 
 try:
-    from importlib.metadata import version
-
     __version__ = version("lauren-middlewares")
-except Exception:
-    __version__ = "0.1.0"
+except PackageNotFoundError:  # running from a source tree that is not installed
+    __version__ = "0.0.0+unknown"
 
 __all__ = [
-    # CORS
+    "LOOPBACK_PROXIES",
+    "BodySizeLimitMiddleware",
     "CorsMiddleware",
-    "cors",
-    # Rate limiting
+    "GZipMiddleware",
+    "HttpsRedirectMiddleware",
+    "InMemoryRateLimitStore",
+    "MiddlewareOptionError",
     "RateLimitMiddleware",
     "RateLimitStore",
-    "InMemoryRateLimitStore",
-    "rate_limit",
-    # GZip compression
-    "GZipMiddleware",
-    "gzip",
-    # Security headers
-    "SecurityHeadersMiddleware",
-    "security_headers",
-    # Request ID
+    "RedisRateLimitStore",
     "RequestIdMiddleware",
-    "request_id",
-    # Trusted hosts
-    "TrustedHostsMiddleware",
-    "trusted_hosts",
-    # Request log
     "RequestLogMiddleware",
-    "request_log",
-    # HTTPS redirect
-    "HttpsRedirectMiddleware",
-    "https_redirect",
-    # Body size limit
-    "BodySizeLimitMiddleware",
-    "body_size_limit",
-    # Timeout
+    "SecurityHeadersMiddleware",
     "TimeoutMiddleware",
-    "timeout",
+    "TrustedHostsMiddleware",
     "__version__",
+    "body_size_limit",
+    "client_ip_key",
+    "cors",
+    "gzip",
+    "https_redirect",
+    "json_emit",
+    "rate_limit",
+    "request_id",
+    "request_log",
+    "security_headers",
+    "timeout",
+    "trusted_hosts",
 ]

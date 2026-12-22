@@ -15,7 +15,6 @@ exercise representative production stacks and verify:
 
 from __future__ import annotations
 
-import asyncio
 import gzip as _gzip
 
 from lauren import LaurenFactory, Request, controller, get, module, post
@@ -66,10 +65,7 @@ def _build(*global_middleware) -> TestClient:
     class App:
         pass
 
-    return TestClient(
-        LaurenFactory.create(App, global_middlewares=list(global_middleware)
-        )
-    )
+    return TestClient(LaurenFactory.create(App, global_middlewares=list(global_middleware)))
 
 
 # ---------------------------------------------------------------------------

@@ -1,27 +1,78 @@
-name: Release
+# A pushed v* tag is the release: checks, build, PyPI (trusted publishing), GitHub Release.
+name: release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    tags: ["v*"]
 
 permissions:
-  id-token: write  # OIDC for PyPI Trusted Publishing
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    name: Build & Publish
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  lint:
+    uses: ./.github/workflows/lint.yml
+
+  build:
+    needs: [tests, lint]
     runs-on: ubuntu-latest
-    environment: pypi
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0  # needed for setuptools-scm
-      - uses: astral-sh/setup-uv@v5
+          fetch-depth: 0  # setuptools-scm reads the tags
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
-          python-version: "3.12"
-      - run: uv tool install nox
-      - run: nox -s build
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+          enable-cache: true
+      - run: uv run --frozen nox -s build_check
+      - name: Check that the archives carry the version of the tag
+        run: |
+          test -f "dist/lauren_middlewares-${GITHUB_REF_NAME#v}-py3-none-any.whl" || {
+            echo "::error::the tag is ${GITHUB_REF_NAME} but the build produced:"
+            ls dist
+            exit 1
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/lauren-middlewares
+    permissions:
+      id-token: write  # OIDC for trusted publishing; there is no API token
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # create the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        with:
+          generate_release_notes: true
+          files: dist/*
