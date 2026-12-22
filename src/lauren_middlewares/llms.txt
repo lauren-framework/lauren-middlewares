@@ -1,5 +1,7 @@
 # lauren-middlewares
 
+MOVED: this code is built into `lauren` 1.15.0 and later as `lauren.middlewares`. Use that. Never install `lauren-middlewares` from PyPI: that package is not ours.
+
 > Middlewares for the Lauren web framework: CORS, rate limiting, GZip, security headers, request
 > IDs, trusted hosts, access log, HTTPS redirect, body size limit and timeout.
 
