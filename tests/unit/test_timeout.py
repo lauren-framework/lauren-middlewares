@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 
 import pytest
-
 from lauren import Response
 
 from lauren_middlewares import TimeoutMiddleware, timeout
@@ -72,3 +72,48 @@ class TestTimeoutDispatch:
         request = build_request("GET", "/x")
         response = await mw.dispatch(request, passthrough)
         assert response.status == 200
+
+    @pytest.mark.parametrize("seconds", [float("nan"), float("inf")])
+    def test_seconds_must_be_finite(self, seconds):
+        with pytest.raises(ValueError, match="seconds"):
+            timeout(seconds=seconds)
+
+    async def test_the_application_s_own_timeout_error_is_not_a_504(self):
+        async def upstream_timed_out(req):
+            raise TimeoutError("database")
+
+        with pytest.raises(TimeoutError, match="database"):
+            await timeout(seconds=5)().dispatch(build_request(), upstream_timed_out)
+
+    async def test_handler_is_cancelled_and_cleans_up_before_the_504(self):
+        events = []
+
+        async def slow(req):
+            try:
+                await asyncio.sleep(10)
+            finally:
+                events.append("released")
+
+        response = await timeout(seconds=0.01)().dispatch(build_request(), slow)
+        assert (response.status, events) == (504, ["released"])
+
+    async def test_outer_cancellation_is_not_swallowed(self):
+        async def slow(req):
+            await asyncio.sleep(10)
+
+        task = asyncio.create_task(timeout(seconds=5)().dispatch(build_request(), slow))
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    async def test_context_variables_set_downstream_stay_visible(self):
+        # asyncio.wait_for ran the chain in a new task (Python 3.11), which lost them.
+        user = contextvars.ContextVar("user", default="nobody")
+
+        async def handler(req):
+            user.set("ada")
+            return Response.json({})
+
+        await timeout(seconds=5)().dispatch(build_request(), handler)
+        assert user.get() == "ada"

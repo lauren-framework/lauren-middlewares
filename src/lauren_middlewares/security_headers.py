@@ -27,7 +27,14 @@ custom string to override.
 
 from __future__ import annotations
 
-from lauren import Request, Response, middleware
+import re
+from typing import Any
+
+from lauren import CallNext, Request, Response, middleware
+
+from ._support import MiddlewareOptionError
+
+_HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 
 _DEFAULTS = {
@@ -52,7 +59,7 @@ def security_headers(
     corp: str | None = _DEFAULTS["cross-origin-resource-policy"],
     csp: str | None = None,
     extra: dict[str, str] | None = None,
-) -> type:
+) -> type[Any]:
     """Build a configured security-headers middleware class.
 
     Examples
@@ -64,10 +71,12 @@ def security_headers(
 
     Strict CSP for a SPA backend::
 
-        use_middlewares(security_headers(
-            csp="default-src 'self'; script-src 'self'; object-src 'none'; "
+        use_middlewares(
+            security_headers(
+                csp="default-src 'self'; script-src 'self'; object-src 'none'; "
                 "frame-ancestors 'none'; base-uri 'self'",
-        ))
+            )
+        )
 
     Disable HSTS for an internal-only HTTP service::
 
@@ -95,28 +104,28 @@ def security_headers(
         # Lower-case the keys to match the rest of the dict.
         for k, v in extra.items():
             headers[k.lower()] = v
+    for name, value in headers.items():
+        # Caught here, or every response would fail to be sent.
+        if not _HEADER_NAME.fullmatch(name):
+            raise MiddlewareOptionError(f"security_headers: invalid header name {name!r}")
+        if not (value.isascii() and value.isprintable()):
+            raise MiddlewareOptionError(
+                f"security_headers: the {name} value must be printable ASCII on one line"
+            )
 
-    cfg_headers = headers  # closed-over
-
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(self: Any, request: Request, call_next: CallNext) -> Response:
         response = await call_next(request)
-        # `with_headers` does not overwrite a header the response already
-        # set, but Lauren's MutableHeaders.set replaces — so use with_header
-        # individually only when the response did NOT already set a value.
-        # This lets handlers explicitly override security headers when
-        # they have a domain-specific reason to.
-        for name, value in cfg_headers.items():
-            if not response.headers.get(name):
-                response = response.with_header(name, value)
-        return response
+        # A handler that set one of these itself had a reason to.
+        missing = {n: v for n, v in headers.items() if not response.headers.get(n)}
+        return response.with_headers(missing) if missing else response
 
     cls = type(
         "ConfiguredSecurityHeadersMiddleware",
         (),
         {
             "dispatch": dispatch,
-            "__doc__": "Security-headers middleware configured by lauren_middlewares.security_headers().",
-            "_security_config": dict(cfg_headers),
+            "__doc__": "Security-headers middleware built by lauren_middlewares.security_headers().",
+            "_security_config": dict(headers),
         },
     )
     return middleware()(cls)

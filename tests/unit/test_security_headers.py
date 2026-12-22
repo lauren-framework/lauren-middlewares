@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from lauren import Response
 
 from lauren_middlewares import SecurityHeadersMiddleware, security_headers
@@ -66,3 +67,18 @@ class TestSecurityHeadersDoNotOverrideHandler:
         request = build_request("GET", "/x")
         response = await mw.dispatch(request, cn)
         assert response.headers["x-frame-options"] == "SAMEORIGIN"
+
+
+class TestSecurityHeadersValidation:
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"csp": "default-src 'self'\r\nset-cookie: x"},
+            {"hsts": "max-age=\u0661"},
+            {"extra": {"bad name": "x"}},
+            {"extra": {"": "x"}},
+        ],
+    )
+    def test_unsendable_headers_fail_at_startup(self, options):
+        with pytest.raises(ValueError, match="security_headers"):
+            security_headers(**options)

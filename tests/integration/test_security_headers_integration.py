@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 from lauren import LaurenFactory, controller, get, module
 from lauren.testing import TestClient
 
@@ -22,10 +20,7 @@ def _build(*global_middleware) -> TestClient:
     class App:
         pass
 
-    return TestClient(
-        LaurenFactory.create(App, global_middlewares=list(global_middleware)
-        )
-    )
+    return TestClient(LaurenFactory.create(App, global_middlewares=list(global_middleware)))
 
 
 class TestSecurityHeadersIntegration:

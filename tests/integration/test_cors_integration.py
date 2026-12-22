@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 from lauren import LaurenFactory, controller, get, module, post
 from lauren.testing import TestClient
 
@@ -19,6 +17,7 @@ class ApiController:
     @post("/echo")
     async def echo(self) -> dict:
         return {"echo": True}
+
     # No @options handler needed — global middlewares run before routing, so
     # the cors() middleware intercepts OPTIONS preflights before the router
     # can return 405.
@@ -29,10 +28,7 @@ def _build(*global_middleware) -> TestClient:
     class App:
         pass
 
-    return TestClient(
-        LaurenFactory.create(App, global_middlewares=list(global_middleware)
-        )
-    )
+    return TestClient(LaurenFactory.create(App, global_middlewares=list(global_middleware)))
 
 
 class TestCorsIntegration:

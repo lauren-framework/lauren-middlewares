@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
-
 from lauren import LaurenFactory, controller, get, module
 from lauren.testing import TestClient
+from lauren.urls import ProxyConfig
 
 from lauren_middlewares import trusted_hosts
 
@@ -22,10 +21,7 @@ def _build(*global_middleware) -> TestClient:
     class App:
         pass
 
-    return TestClient(
-        LaurenFactory.create(App, global_middlewares=list(global_middleware)
-        )
-    )
+    return TestClient(LaurenFactory.create(App, global_middlewares=list(global_middleware)))
 
 
 class TestTrustedHostsIntegration:
@@ -45,3 +41,19 @@ class TestTrustedHostsIntegration:
         for host in ("api.example.com", "deep.api.example.com"):
             r = c.get("/ping", headers={"host": host})
             assert r.status_code == 200, f"{host} should match"
+
+    def test_forwarded_host_is_checked_when_the_proxy_is_trusted(self):
+        # request.host, and every URL built from it, uses the forwarded value.
+        @module(controllers=[Api])
+        class App:
+            pass
+
+        app = LaurenFactory.create(
+            App,
+            global_middlewares=[trusted_hosts(allowed_hosts=["example.com"])],
+            proxy=ProxyConfig(trusted=["10.0.0.1"]),
+        )
+        client = TestClient(app, client=("10.0.0.1", 1))
+        for forwarded, status in (("example.com", 200), ("evil.com", 400)):
+            headers = {"host": "app.internal", "x-forwarded-host": forwarded}
+            assert client.get("/ping", headers=headers).status_code == status
