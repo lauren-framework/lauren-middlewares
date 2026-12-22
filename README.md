@@ -1,86 +1,89 @@
 <p align="center">
-    <em>lauren-middlewares: batteries-included ASGI middlewares for the <a href="https://lauren.dev">lauren</a> web framework.</em>
+  <img src="https://raw.githubusercontent.com/lauren-framework/lauren-assets/refs/heads/main/framework/lauren-logo-only.png" width="40%" alt="">
 </p>
+<div align="center">
+  <h1><i>lauren-middlewares</i></h1>
+</div>
 <p align="center">
-<a href="https://github.com/lauren-framework/lauren-middlewares/actions/workflows/ci.yml">
-    <img src="https://github.com/lauren-framework/lauren-middlewares/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI">
-</a>
-<a href="https://pypi.org/project/lauren-middlewares">
-    <img src="https://img.shields.io/pypi/v/lauren-middlewares?color=%2334D058&label=pypi%20package" alt="Package version">
-</a>
-<a href="https://pypi.org/project/lauren-middlewares">
-    <img src="https://img.shields.io/pypi/pyversions/lauren-middlewares.svg?color=%2334D058" alt="Supported Python versions">
-</a>
-<a href="https://github.com/lauren-framework/lauren-middlewares/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/lauren-framework/lauren-middlewares.svg?color=%2334D058" alt="License">
-</a>
-<a href="https://github.com/astral-sh/ruff">
-    <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff">
-</a>
+    <em>The middlewares a web service needs in production, for the <a href="https://github.com/lauren-framework/lauren-framework">Lauren</a> framework.</em>
 </p>
 
 ---
 
-**Documentation**: <a href="https://lauren.dev" target="_blank">https://lauren.dev</a>
+**Documentation**: [docs/](https://github.com/lauren-framework/lauren-middlewares/tree/main/docs)
 
-**Source Code**: <a href="https://github.com/lauren-framework/lauren-middlewares" target="_blank">https://github.com/lauren-framework/lauren-middlewares</a>
+**Source Code**: <https://github.com/lauren-framework/lauren-middlewares>
 
 ---
 
-lauren-middlewares is a focused collection of the cross-cutting middlewares every
-production ASGI service eventually needs — wired up in the idiomatic lauren
-metadata-first style. Each middleware exposes a configuration **factory function**
-(lowercase) and a default-configured **class** (CamelCase). Pass either to
-`use_middlewares(...)` or `LaurenFactory.create(global_middlewares=[...])`.
+> [!WARNING]
+> **Do not run `pip install lauren-middlewares`.** That name on PyPI is currently held by an
+> unrelated party, and the code there is not this project. [Install from the
+> repository](#installation) instead.
 
-The key features are:
+## For AI Agents & Coding Assistants
 
-* **CORS**: W3C-compliant with origin allow-lists, regex patterns, credential support,
-  and `expose-headers`.
-* **Rate limiting**: token-bucket per IP or custom key; pluggable Redis backend; `429 +
-  Retry-After`.
-* **GZip compression**: compress text/JSON above a configurable threshold; `Vary:
-  Accept-Encoding` aware.
-* **Security headers**: OWASP defaults — HSTS, X-Content-Type-Options, X-Frame-Options,
-  Referrer-Policy, Permissions-Policy, COOP/CORP; optional CSP.
-* **Request IDs**: generate or propagate `X-Request-ID`; expose via
-  `request.state.request_id`.
-* **Trusted hosts**: allow-list `Host` header values with subdomain wildcards and
-  optional `www.` redirect.
-* **Request logging**: structured access log with method, path, status, and duration.
-* **HTTPS redirect**: redirect HTTP → HTTPS; honours `X-Forwarded-Proto`.
-* **Body size limit**: reject `Content-Length` > N bytes with `413` before reading the
-  body.
-* **Timeout**: wrap the downstream chain in `asyncio.wait_for`; `504` on expiry.
+| File | What it is |
+|---|---|
+| [`llms.txt`](https://github.com/lauren-framework/lauren-middlewares/blob/main/llms.txt) | Short overview |
+| [`llms-full.txt`](https://github.com/lauren-framework/lauren-middlewares/blob/main/llms-full.txt) | Every public name with its signature |
+| [`AGENTS.md`](https://github.com/lauren-framework/lauren-middlewares/blob/main/AGENTS.md) | Rules for changing this repository |
+| [`CLAUDE.md`](https://github.com/lauren-framework/lauren-middlewares/blob/main/CLAUDE.md) | Points Claude Code to `AGENTS.md` |
+| [`skills/`](https://github.com/lauren-framework/lauren-middlewares/tree/main/skills) | A skill for using the package in an application |
+
+## Features
+
+| Factory | What it does |
+|---|---|
+| `cors` | Allows origins by name or pattern, with or without credentials |
+| `rate_limit` | Token bucket per client or your own key, in memory or shared in Redis |
+| `gzip` | Compresses responses; leaves streams, ranges and encoded bodies alone |
+| `security_headers` | HSTS, `X-Frame-Options`, `Referrer-Policy` and more; your own CSP |
+| `request_id` | Creates or passes on `X-Request-ID` |
+| `trusted_hosts` | Rejects requests for hosts that are not yours |
+| `request_log` | One JSON line per request |
+| `https_redirect` | HTTP to HTTPS, also behind a proxy you trust |
+| `body_size_limit` | `413` for large bodies, also chunked ones |
+| `timeout` | Cancels slow requests with a `504` |
+
+- **Safe defaults.** Headers that a client can forge, such as `X-Forwarded-For`, only count when
+  they come from a proxy you named. Dangerous combinations are errors when the application starts.
+- **Small.** The only dependency is `lauren`. Redis is optional.
+- **Typed.** The package ships its type information.
 
 ## Requirements
 
-Python **3.11**, **3.12**, and **3.13** are supported. Requires
-[lauren](https://pypi.org/project/lauren) ≥ 1.0.0.
+Python 3.11 to 3.14 and `lauren` 1.12 or later.
 
 ## Installation
 
-```console
-$ pip install lauren-middlewares
+```bash
+pip install "lauren-middlewares @ git+https://github.com/lauren-framework/lauren-middlewares"
+
+# with the Redis store for rate limits
+pip install "lauren-middlewares[redis] @ git+https://github.com/lauren-framework/lauren-middlewares"
 ```
 
-## Example
+With uv:
 
-### Create it
+```bash
+uv add git+https://github.com/lauren-framework/lauren-middlewares
+```
+
+## Quick start
+
+Save this as `main.py`:
 
 ```python
 from lauren import LaurenFactory, controller, get, module
-
 from lauren_middlewares import (
-    cors,
-    rate_limit,
-    gzip,
-    security_headers,
-    request_id,
-    trusted_hosts,
-    request_log,
-    https_redirect,
     body_size_limit,
+    cors,
+    gzip,
+    rate_limit,
+    request_id,
+    request_log,
+    security_headers,
     timeout,
 )
 
@@ -99,188 +102,77 @@ class AppModule:
 
 app = LaurenFactory.create(
     AppModule,
+    # The first one is the outermost: it sees the request first and the response last.
     global_middlewares=[
         request_id(),
+        request_log(),
         security_headers(),
         cors(allow_origins=["https://app.example.com"]),
-        request_log(),
         rate_limit(per_minute=60),
-        gzip(minimum_size=1024),
-        body_size_limit(max_bytes=10 * 1024 * 1024),
+        body_size_limit(max_bytes=1_000_000),
+        gzip(),
         timeout(seconds=30),
     ],
-    docs_url="/docs",
 )
 ```
 
-### Run it
+Run it with any ASGI server:
 
-```console
-$ uvicorn main:app --reload
-
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     [lauren] startup complete: 1 module, 1 controller, 1 route
+```bash
+uvicorn main:app
+curl -i http://127.0.0.1:8000/api/status
 ```
 
-### Check it
+The response has an `x-request-id`, security headers and `x-ratelimit-*` headers.
 
-Every response carries the security headers:
-
-```
-X-Request-ID: 7f3a1c2b-...
-X-Content-Type-Options: nosniff
-X-Frame-Options: DENY
-Strict-Transport-Security: max-age=31536000; includeSubDomains
-Referrer-Policy: strict-origin-when-cross-origin
-```
-
-Rate-limited requests receive:
-
-```
-HTTP/1.1 429 Too Many Requests
-Retry-After: 14
-```
-
-### Per-route attachment
-
-Use `@use_middlewares(...)` to restrict a middleware to a single controller or route:
+To limit one controller or route, use `@use_middlewares`:
 
 ```python
-from lauren import controller, get, use_middlewares
-from lauren_middlewares import rate_limit
+from lauren import use_middlewares
 
 
 @use_middlewares(rate_limit(per_second=2, capacity=10))
-@controller("/expensive")
-class ExpensiveController:
+@controller("/reports")
+class ReportsController:
     @get("/")
-    async def slow(self) -> dict:
-        return {"result": "computed"}
+    async def report(self) -> dict:
+        return {"rows": []}
 ```
 
-## The full lineup
+## Behind a reverse proxy
 
-| Middleware | Factory | Purpose |
-|---|---|---|
-| **CORS** | `cors(...)` | W3C CORS with origin allow-lists, regex, credentials, expose-headers |
-| **Rate Limit** | `rate_limit(...)` | Token-bucket per IP/key; pluggable Redis backend; `429 + Retry-After` |
-| **GZip** | `gzip(...)` | Compress text/JSON above a threshold; `Vary: Accept-Encoding` aware |
-| **Security Headers** | `security_headers(...)` | OWASP defaults: HSTS, XCTO, XFO, Referrer-Policy, Permissions-Policy, COOP/CORP, optional CSP |
-| **Request ID** | `request_id(...)` | Generate or propagate `X-Request-ID`; expose via `request.state.request_id` |
-| **Trusted Hosts** | `trusted_hosts(...)` | Allow-list `Host` header values; subdomain wildcards; optional `www.` redirect |
-| **Request Log** | `request_log(...)` | Structured access log with method/path/status/duration |
-| **HTTPS Redirect** | `https_redirect(...)` | Redirect HTTP → HTTPS; honours `X-Forwarded-Proto`; configurable status |
-| **Body Size Limit** | `body_size_limit(...)` | Reject `Content-Length` > N bytes with `413` before reading body |
-| **Timeout** | `timeout(...)` | Wrap downstream chain in `asyncio.wait_for`; `504` on expiry |
-
-## Examples
-
-### CORS — authenticated cross-origin
+Tell Lauren which proxies to trust. Without this, all clients share one rate limit and
+`https_redirect` causes a redirect loop.
 
 ```python
-cors(
-    allow_origins=["https://app.example.com"],
-    allow_credentials=True,
-    allow_headers=["authorization", "content-type"],
-    expose_headers=["x-request-id"],
+from lauren.urls import ProxyConfig
+from lauren_middlewares import https_redirect
+
+app = LaurenFactory.create(
+    AppModule,
+    global_middlewares=[https_redirect(), rate_limit(per_minute=60)],
+    proxy=ProxyConfig(trusted=["10.0.0.0/8"]),
 )
 ```
 
-### Rate limiting — per authenticated user
+## More than one worker
+
+The default rate-limit store belongs to one process. Share the limits through Redis:
 
 ```python
-rate_limit(
-    per_second=10,
-    capacity=50,                                       # burst
-    key=lambda req: req.state.get("user_id") or "anon",
-    exempt=lambda req: req.path.startswith("/health"),
-)
+from lauren_middlewares import RedisRateLimitStore
+
+store = RedisRateLimitStore.from_url("redis://localhost:6379/0", socket_timeout=0.5)
+rate_limit(per_minute=60, store=store)
 ```
 
-### Pluggable Redis-backed rate-limit store
+## Contributing
 
-```python
-from lauren_middlewares import RateLimitStore
-
-
-class RedisRateLimitStore(RateLimitStore):
-    async def consume(self, key, capacity, refill_per_second):
-        # ... atomic Redis Lua / SET-NX dance ...
-        ...
-
-
-rate_limit(per_minute=60, store=RedisRateLimitStore(...))
-```
-
-### Security headers — strict CSP for a SPA
-
-```python
-security_headers(
-    csp="default-src 'self'; script-src 'self'; object-src 'none'; "
-        "frame-ancestors 'none'; base-uri 'self'",
-)
-```
-
-### Request log with custom fields
-
-```python
-request_log(
-    extra_extractor=lambda req, resp, dur: {
-        "tenant": req.headers.get("x-tenant"),
-        "user_id": req.state.get("user_id"),
-    },
-)
-```
-
-## Ordering matters
-
-Middlewares are registered as a list; the **first entry wraps everything beneath it**.
-Recommended production order:
-
-```python
-global_middlewares=[
-    request_id(),          # 1. Stamp ID first so everything downstream sees it.
-    security_headers(),    # 2. Decorate every response, including errors.
-    cors(...),             # 3. Decorate / short-circuit preflights.
-    request_log(...),      # 4. See the final status / duration.
-    https_redirect(...),   # 5. Reject http:// before doing any work.
-    trusted_hosts(...),    # 6. Reject bad Host headers fast.
-    rate_limit(...),       # 7. Throttle before any handler runs.
-    body_size_limit(...),  # 8. Reject oversize POSTs early.
-    gzip(...),             # 9. Compress the response on the way out.
-    timeout(...),          # 10. Bound handler execution.
-]
-```
-
-If a middleware short-circuits (CORS preflight, rate-limit `429`, body-size `413`,
-trusted-hosts `400`), middlewares **outside** it still see and decorate the response —
-which is exactly what you want for request IDs and security headers.
-
-## CORS and OPTIONS preflight
-
-Global middlewares run **before** routing, so the `cors()` middleware intercepts every
-`OPTIONS` request and returns a `204` directly — no explicit `@options(...)` handler is
-needed on your controllers:
-
-```python
-from lauren import controller, post
-
-
-@controller("/api")
-class ApiController:
-    @post("/echo")
-    async def echo(self) -> dict: ...
-    # No @options handler required — cors() catches the preflight first.
-```
-
-## Development
-
-```console
-$ uv tool install prek      # one-time
-$ prek install              # wires up the git hook
-$ nox                       # lint + tests (153 passing) + typecheck
-```
+See [CONTRIBUTING.md](https://github.com/lauren-framework/lauren-middlewares/blob/main/CONTRIBUTING.md).
+Run the tests for what you change, and `uv run nox` for the static checks. The full test suite runs
+only in GitHub Actions. Report vulnerabilities as described in
+[SECURITY.md](https://github.com/lauren-framework/lauren-middlewares/blob/main/SECURITY.md).
 
 ## License
 
-This project is licensed under the terms of the [MIT license](LICENSE).
+[MIT](https://github.com/lauren-framework/lauren-middlewares/blob/main/LICENSE)

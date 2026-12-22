@@ -1,0 +1,233 @@
+# lauren-middlewares: full reference
+
+Middlewares for the Lauren web framework. Needs Python 3.11+ and lauren 1.12+. Install from
+https://github.com/lauren-framework/lauren-middlewares; the name on PyPI is held by an unrelated
+party.
+
+Every factory below takes keyword-only options and returns a class. Pass the class to
+`LaurenFactory.create(..., global_middlewares=[...])` (the first is the outermost) or to
+`@use_middlewares(...)`. Where an option takes strings, one string is accepted too.
+
+Middlewares that answer themselves send `{"error": {"code": ..., "message": ..., "detail": ...}}`.
+
+Behind a reverse proxy, pass `proxy=ProxyConfig(trusted=[...])` (from `lauren.urls`) to
+`LaurenFactory.create`. Otherwise all clients share one rate limit and `https_redirect` loops.
+
+Middlewares run for HTTP requests only, not for WebSockets.
+
+## `cors`, `CorsMiddleware`
+
+```python
+def cors(
+    *,
+    allow_origins=None,
+    allow_origin_regex=None,
+    allow_methods=("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"),
+    allow_headers=("*",),
+    allow_credentials=False,
+    expose_headers=(),
+    max_age=600,
+) -> type: ...
+```
+
+- `allow_origins=None` means every origin, or only the pattern when `allow_origin_regex` is given.
+- The pattern must match the whole origin.
+- `allow_credentials=True` with `allow_origins=["*"]` raises.
+- `allow_headers=["*"]` does not cover `Authorization`; name it.
+- Preflights get a `204` and never reach a handler.
+
+## `rate_limit`, `RateLimitMiddleware`
+
+```python
+def rate_limit(
+    *,
+    per_second=None,
+    per_minute=None,
+    per_hour=None,
+    capacity=None,
+    key=client_ip_key,
+    store=None,
+    exempt=None,
+    name=None,
+    fail_open=False,
+) -> type: ...
+```
+
+- Give exactly one of `per_second`, `per_minute` and `per_hour`. `capacity` is the largest burst
+  and defaults to that number.
+- `key(request) -> str` and `exempt(request) -> bool` may be async.
+- `store` defaults to a new `InMemoryRateLimitStore()`.
+- `name` separates limits with equal rate and capacity in one store.
+- `fail_open=True` lets requests through when the store raises. By default they fail.
+- Sends `X-RateLimit-Limit`, `-Remaining` and `-Reset`; a `429` (`rate_limited`) also has
+  `Retry-After`.
+- `RateLimitMiddleware` is `rate_limit(per_minute=60)`.
+
+## `client_ip_key`
+
+```python
+def client_ip_key(request) -> str: ...
+```
+
+The default key: `request.client.host`, a /64 network for IPv6, or `"anonymous"`. It never reads
+forwarding headers.
+
+## `RateLimitStore`
+
+A protocol with one method. It must be atomic.
+
+```python
+class RateLimitStore:
+    async def consume(self, key, capacity, refill_per_second) -> tuple[bool, float, float]: ...
+```
+
+It returns `(allowed, remaining, reset_seconds)`.
+
+## `InMemoryRateLimitStore`
+
+`InMemoryRateLimitStore(*, ttl_seconds=3600.0, eviction_interval_seconds=60.0, max_entries=100_000)`
+
+One process only. Buckets that are full and idle for `ttl_seconds` are dropped.
+
+## `RedisRateLimitStore`
+
+`RedisRateLimitStore(client, *, key_prefix="rl:")` with a `redis.asyncio` client, or
+`RedisRateLimitStore.from_url(url, *, key_prefix="rl:", **client_options)`. Close it with
+`await store.aclose()`. Shares limits between workers. Needs the `redis` extra and Redis 5+. Set a
+`socket_timeout`.
+
+## `gzip`, `GZipMiddleware`
+
+```python
+def gzip(
+    *,
+    minimum_size=500,
+    compresslevel=6,
+    compressible_types=(
+        "text/",
+        "application/json",
+        "application/javascript",
+        "application/xml",
+        "application/x-ndjson",
+        "image/svg+xml",
+    ),
+) -> type: ...
+```
+
+- Does not touch streams, `206` responses, encoded responses, or responses with a digest header or
+  `Cache-Control: no-transform`.
+- Makes a strong `ETag` weak, so `If-Match` needs `no-transform`.
+
+## `security_headers`, `SecurityHeadersMiddleware`
+
+```python
+def security_headers(
+    *,
+    hsts="max-age=31536000; includeSubDomains",
+    content_type_options="nosniff",
+    frame_options="DENY",
+    referrer_policy="strict-origin-when-cross-origin",
+    permissions_policy="camera=(), microphone=(), geolocation=()",
+    coop="same-origin",
+    corp="same-origin",
+    csp=None,
+    extra=None,
+) -> type: ...
+```
+
+`None` leaves a header out. `extra` is a dict of more headers. A header the handler set is kept.
+
+## `request_id`, `RequestIdMiddleware`
+
+```python
+def request_id(
+    *,
+    header_name="x-request-id",
+    state_attr="request_id",
+    generator=_default_id,
+    trust_inbound=True,
+) -> type: ...
+```
+
+Read the ID as `request.state.request_id`. An inbound ID is kept when it has at most 200 characters
+from `A-Z a-z 0-9 . _ : ; , = + / @ ~ | -`.
+
+## `trusted_hosts`, `TrustedHostsMiddleware`
+
+```python
+def trusted_hosts(*, allowed_hosts, www_redirect=False) -> type: ...
+```
+
+- Hosts without scheme, port or path. `"*.example.com"` does not match `example.com`.
+- A `400` has the code `untrusted_host` or `missing_host_header`.
+- `["*"]` accepts every host and warns. `TrustedHostsMiddleware` does that too: do not use it in
+  production.
+
+## `request_log`, `RequestLogMiddleware`
+
+```python
+def request_log(
+    *,
+    emit=None,
+    request_id_state_attr="request_id",
+    fields=("method", "path", "status", "duration_ms", "client", "request_id", "route"),
+    extra_extractor=None,
+) -> type: ...
+```
+
+- `emit(record: dict)` defaults to `json_emit()`.
+- `extra_extractor(request, response, seconds) -> dict` adds fields; `response` is `None` after an
+  exception.
+- Both are regular functions, not async.
+
+## `json_emit`
+
+```python
+def json_emit(*, logger_name="lauren.access", level=20) -> object: ...
+```
+
+Returns an `emit` function that logs records as JSON. Level 20 is `logging.INFO`.
+
+## `https_redirect`, `HttpsRedirectMiddleware`
+
+```python
+def https_redirect(*, status=307, permanent=False, exempt_paths=(), trusted_proxies=()) -> type: ...
+```
+
+- Uses `request.scheme`. `X-Forwarded-Proto` only counts from `trusted_proxies` (addresses,
+  networks, `"unix"` or `"*"`), or through Lauren's `ProxyConfig`.
+- `exempt_paths` are prefixes.
+
+## `LOOPBACK_PROXIES`
+
+`("127.0.0.1", "::1")`, for `trusted_proxies`.
+
+## `body_size_limit`, `BodySizeLimitMiddleware`
+
+```python
+def body_size_limit(*, max_bytes, methods_with_body=("POST", "PUT", "PATCH")) -> type: ...
+```
+
+- Answers `413` (`request_body_too_large`), also for chunked bodies, without buffering.
+- Lauren's `max_body_size` (1 MiB by default) applies too; raise it for larger bodies.
+- `BodySizeLimitMiddleware` allows 1 MiB.
+
+## `timeout`, `TimeoutMiddleware`
+
+```python
+def timeout(*, seconds) -> type: ...
+```
+
+- Cancels the handler and answers `504` (`request_timeout`).
+- Cannot interrupt sync handlers; use Lauren's `timeout=` route option (1.14+) for those.
+- Does not limit the time to send a stream.
+- `TimeoutMiddleware` allows 30 seconds.
+
+## `MiddlewareOptionError`
+
+Raised for an invalid option. A subclass of `lauren.exceptions.MiddlewareConfigError` and
+`ValueError`.
+
+## `__version__`
+
+The installed version.
