@@ -16,10 +16,15 @@
 
 ---
 
-> [!WARNING]
-> **Do not run `pip install lauren-middlewares`.** That name on PyPI is currently held by an
-> unrelated party, and the code there is not this project. [Install from the
-> repository](#installation) instead.
+> [!CAUTION]
+> **🛑 This project has moved into [`lauren`](https://pypi.org/project/lauren/). Never install `lauren-middlewares` from PyPI.**
+>
+> The PyPI package named `lauren-middlewares` is not ours, and we believe it is an attempted supply-chain attack. If you
+> installed it, uninstall it and rotate any secrets that environment could read.
+>
+> The code in this repository is built into `lauren` 1.15.0 and later: run `pip install "lauren>=1.15.0"`. Change `from lauren_middlewares import ...` to `from lauren.middlewares import ...`. `RedisRateLimitStore` is imported from there too.
+> See the [guide](https://github.com/lauren-framework/lauren-framework/blob/main/docs/guides/middlewares.md). This
+> repository is archived and gets no more updates.
 
 ## For AI Agents & Coding Assistants
 
