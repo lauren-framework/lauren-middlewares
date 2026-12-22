@@ -1,0 +1,11 @@
+# setuptools-scm offers every file in git to the sdist. Keep what a user of the package
+# needs; scripts/check_dist.py verifies the result.
+include README.md LICENSE CHANGELOG.md pyproject.toml
+prune .github
+prune docs
+prune scripts
+prune skills
+prune tests
+exclude .editorconfig .gitignore .pre-commit-config.yaml .python-version
+exclude AGENTS.md CLAUDE.md CONTRIBUTING.md SECURITY.md
+exclude llms.txt llms-full.txt mkdocs.yml noxfile.py uv.lock

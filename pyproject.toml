@@ -1,15 +1,19 @@
+# Project metadata and the configuration of every tool; no tool has its own config file.
+
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm>=8"]
+# setuptools-scm stays: the version comes from the git tag, and so does the release.
+requires = ["setuptools>=77", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lauren-middlewares"
 dynamic = ["version"]
-description = "Batteries-included middlewares for the Lauren web framework — CORS, rate limiting, GZip, security headers, request IDs, and more."
+description = "Middlewares for the Lauren web framework: CORS, rate limiting, GZip, security headers, request IDs, trusted hosts, access logs, HTTPS redirect, body limits and timeouts."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{name = "Platform Engineering Team"}]
+authors = [{ name = "Lauren Framework contributors" }]
 keywords = [
     "lauren",
     "middleware",
@@ -24,57 +28,100 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: AsyncIO",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = [
-    "lauren>=1.0.0",
-]
+# 1.12 is the first release with request.scheme, request.full_url and ProxyConfig, which
+# the host, scheme and client-address handling is built on. CI tests this exact floor.
+dependencies = ["lauren>=1.12.0"]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-asyncio", "httpx"]
+redis = ["redis>=5.0"]
 
 [project.urls]
-Documentation = "https://lauren-framework.dev/middlewares/"
-Source = "https://github.com/your-org/lauren-middlewares"
-Changelog = "https://github.com/your-org/lauren-middlewares/blob/main/CHANGELOG.md"
-
-[tool.setuptools_scm]
-fallback_version = "0.1.0"
-
-[tool.setuptools.packages.find]
-include = ["lauren_middlewares*"]
-
-[tool.setuptools.package-data]
-lauren_middlewares = ["py.typed"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
-addopts = "-m 'not benchmark'"
-filterwarnings = [
-    "ignore::pytest.PytestDeprecationWarning",
-]
-markers = [
-    "benchmark: mark a test as a benchmark (excluded from default run)",
-]
-
-[tool.ruff.lint]
-ignore = ["E741"]
-
-[tool.uv.sources]
-lauren = { path = "../lauren-framework", editable = true }
+Homepage = "https://github.com/lauren-framework/lauren-middlewares"
+Repository = "https://github.com/lauren-framework/lauren-middlewares"
+Documentation = "https://github.com/lauren-framework/lauren-middlewares/tree/main/docs"
+Changelog = "https://github.com/lauren-framework/lauren-middlewares/blob/main/CHANGELOG.md"
+Issues = "https://github.com/lauren-framework/lauren-middlewares/issues"
 
 [dependency-groups]
 dev = [
-    "nox>=2026.4.10",
-    "ruff>=0.6",
+    "fakeredis[lua]>=2.26",
+    "mkdocs-material>=9.5",
+    "mkdocs>=1.6",
+    "mkdocstrings[python]>=0.27",
+    "nox>=2025.2.9",
+    "prek>=0.3",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-benchmark>=5.0",
+    "pytest-cov>=6.0",
+    "redis>=5.0",
+    "ruff>=0.11",
+    "twine>=6.0",
+    "ty>=0.0.1a16",
 ]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lauren_middlewares = ["py.typed", "llms.txt", "llms-full.txt"]
+
+[tool.setuptools_scm]
+fallback_version = "0.0.0+unknown"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".cache"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ty.src]
+include = ["src", "scripts", "tests"]
+exclude = [".cache"]
+
+# Lauren's route decorators and extractor annotations are not expressible for ty, tests pass
+# wrong types on purpose, and an assertion on a missing (None) header fails anyway.
+[[tool.ty.overrides]]
+include = ["tests"]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-union-attribute = "ignore"
+not-iterable = "ignore"
+unsupported-operator = "ignore"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not benchmark"]
+xfail_strict = true
+filterwarnings = ["error"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["benchmark: performance measurement, excluded from the default run"]
+
+[tool.coverage.run]
+branch = true
+source = ["lauren_middlewares"]
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 95
+precision = 1
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\."]
